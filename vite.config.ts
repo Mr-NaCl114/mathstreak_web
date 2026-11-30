@@ -1,7 +1,20 @@
+import { fileURLToPath, URL } from 'node:url'
 import vue from '@vitejs/plugin-vue'
 import { defineConfig } from 'vite'
 
-// https://vite.dev/config/
 export default defineConfig({
   plugins: [vue()],
+  resolve: {
+    alias: {
+      '@': fileURLToPath(new URL('./src', import.meta.url)),
+    },
+  },
+  server: {
+    port: 5173,
+    proxy: {
+      // 后端统一入口：网关 8080，前端不直接访问各微服务
+      '/api': { target: 'http://127.0.0.1:8080', changeOrigin: true },
+      '/ws': { target: 'ws://127.0.0.1:8080', ws: true },
+    },
+  },
 })

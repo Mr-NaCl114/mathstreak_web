@@ -1,7 +1,9 @@
 <script setup lang="ts">
-import HelloWorld from './components/HelloWorld.vue'
+import ConsoleLayout from '@/layouts/ConsoleLayout.vue'
 </script>
 
 <template>
-  <HelloWorld />
+  <ConsoleLayout>
+    <RouterView />
+  </ConsoleLayout>
 </template>
