@@ -2,7 +2,6 @@
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
-import { ROLE_LABEL } from '@/constants/roles'
 
 const auth = useAuthStore()
 const router = useRouter()
@@ -20,7 +19,7 @@ function goLogin(): void {
       <div class="ms-card-head">
         <h2 class="ms-card-title">当前身份</h2>
         <span class="ms-badge" :class="auth.isGuest ? '' : 'ms-badge-accent'">
-          {{ identity ? ROLE_LABEL[identity.roleCode] : '未连接' }}
+          {{ identity ? identity.roleName : '未连接' }}
         </span>
       </div>
 
@@ -39,8 +38,8 @@ function goLogin(): void {
             <dd class="ms-mono">{{ identity?.permissionVersion ?? '—' }}</dd>
           </div>
           <div>
-            <dt>权限数量</dt>
-            <dd>{{ auth.permissions.length }}</dd>
+            <dt>可见页面</dt>
+            <dd>{{ auth.pages.length }}</dd>
           </div>
         </dl>
 

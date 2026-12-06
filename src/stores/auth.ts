@@ -7,11 +7,11 @@ import {
   setSessionExpiredHandler,
   toErrorMessage,
 } from '@/api/client'
-import type { AuthUser, LoginPayload } from '@/types/auth'
+import type { AuthUser, LoginPayload, PageView } from '@/types/auth'
 
 /**
  * 前端鉴权中枢。
- * 权限集合完全来自后端 /users/me，前端不做角色推导，避免与后端策略不一致。
+ * 可见页面完全来自后端 /users/me 的 pages，前端不做角色推导。
  */
 export const useAuthStore = defineStore('auth', () => {
   const user = ref<AuthUser | null>(null)
@@ -19,10 +19,27 @@ export const useAuthStore = defineStore('auth', () => {
   const busy = ref(false)
   const error = ref<string | null>(null)
 
+  const pages = computed<PageView[]>(() => user.value?.pages ?? [])
+  const pageKeys = computed(() => pages.value.map((page) => page.pageKey))
+
+  /** 可执行 API 权限码：只有系统管理员会拿到，其余角色为空 */
   const permissions = computed(() => user.value?.permissions ?? [])
   const isGuest = computed(() => !user.value || user.value.guest)
   const isAuthenticated = computed(() => !!user.value && !user.value.guest)
   const roleCode = computed(() => user.value?.roleCode ?? 'GUEST')
+
+  function canSeePage(pageKey: string): boolean {
+    return pageKeys.value.includes(pageKey)
+  }
+
+  /** 容器页判定：自身或任意子页面可见即视为可见，如 settings 与 settings.roles */
+  function canSeeAnyPage(prefix: string): boolean {
+    return pageKeys.value.some((key) => key === prefix || key.startsWith(`${prefix}.`))
+  }
+
+  function pageByKey(pageKey: string): PageView | undefined {
+    return pages.value.find((page) => page.pageKey === pageKey)
+  }
 
   function can(code: string): boolean {
     return permissions.value.includes(code)
@@ -62,7 +79,8 @@ export const useAuthStore = defineStore('auth', () => {
       }
 
       try {
-        await authApi.guest()
+        const tokens = await authApi.guest()
+        setAccessToken(tokens.accessToken)
         await loadMe()
       } catch (cause) {
         error.value = toErrorMessage(cause)
@@ -77,7 +95,8 @@ export const useAuthStore = defineStore('auth', () => {
     busy.value = true
     error.value = null
     try {
-      await authApi.login(payload)
+      const tokens = await authApi.login(payload)
+      setAccessToken(tokens.accessToken)
       await loadMe()
     } catch (cause) {
       error.value = toErrorMessage(cause)
@@ -96,7 +115,8 @@ export const useAuthStore = defineStore('auth', () => {
     setAccessToken(null)
     user.value = null
     try {
-      await authApi.guest()
+      const tokens = await authApi.guest()
+      setAccessToken(tokens.accessToken)
       await loadMe()
     } catch {
       // 后端不可用时保持未登录态
@@ -116,10 +136,15 @@ export const useAuthStore = defineStore('auth', () => {
     ready,
     busy,
     error,
+    pages,
+    pageKeys,
     permissions,
     isGuest,
     isAuthenticated,
     roleCode,
+    canSeePage,
+    canSeeAnyPage,
+    pageByKey,
     can,
     canAny,
     bootstrap,

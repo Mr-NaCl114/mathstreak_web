@@ -1,13 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useAuthStore } from '@/stores/auth'
-import { ROLE_LABEL } from '@/constants/roles'
 
 const auth = useAuthStore()
 
 const label = computed(() => {
   if (!auth.user) return '未连接'
-  return ROLE_LABEL[auth.user.roleCode] ?? auth.user.roleName
+  return auth.user.roleName || auth.user.roleCode
 })
 
 const tone = computed(() => {

@@ -2,12 +2,9 @@
 import { onMounted, ref } from 'vue'
 import { permissionApi } from '@/api/permission'
 import { toErrorMessage } from '@/api/client'
-import { useAuthStore } from '@/stores/auth'
 import RolePermissionEditor from '@/components/settings/RolePermissionEditor.vue'
-import UserRoleTable from '@/components/settings/UserRoleTable.vue'
 import type { PermissionDefinition, RoleDefinition } from '@/types/settings'
 
-const auth = useAuthStore()
 const roles = ref<RoleDefinition[]>([])
 const permissions = ref<PermissionDefinition[]>([])
 const loading = ref(true)
@@ -39,13 +36,6 @@ onMounted(async () => {
       </div>
     </div>
 
-    <template v-else>
-      <RolePermissionEditor :roles="roles" :permissions="permissions" />
-      <UserRoleTable
-        :roles="roles"
-        :permissions="permissions"
-        :current-user-id="auth.user?.id ?? null"
-      />
-    </template>
+    <RolePermissionEditor v-else :roles="roles" :permissions="permissions" />
   </div>
 </template>

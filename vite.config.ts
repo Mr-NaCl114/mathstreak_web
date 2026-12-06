@@ -12,9 +12,9 @@ export default defineConfig({
   server: {
     port: 5173,
     proxy: {
-      // 后端统一入口：网关 8080，前端不直接访问各微服务
-      '/api': { target: 'http://127.0.0.1:8080', changeOrigin: true },
-      '/ws': { target: 'ws://127.0.0.1:8080', ws: true },
+      // 后端统一入口：网关 10101，前端不直接访问各微服务
+      '/api': { target: 'http://127.0.0.1:10101', changeOrigin: true },
+      '/ws': { target: 'ws://127.0.0.1:10101', ws: true },
     },
   },
 })

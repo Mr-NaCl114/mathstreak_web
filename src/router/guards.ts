@@ -18,8 +18,11 @@ export function installGuards(router: Router): void {
       return { name: 'login', query: { redirect: to.fullPath } }
     }
 
-    const required = to.meta.permissions
-    if (required?.length && !auth.canAny(required)) {
+    // 页面可见性由后端下发的 pages 决定
+    if (to.meta.pageKey && !auth.canSeePage(to.meta.pageKey)) {
+      return { name: 'forbidden' }
+    }
+    if (to.meta.pagePrefix && !auth.canSeeAnyPage(to.meta.pagePrefix)) {
       return { name: 'forbidden' }
     }
 

@@ -1,10 +1,23 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import RoleBadge from '@/components/auth/RoleBadge.vue'
 
 const auth = useAuthStore()
 const router = useRouter()
+
+/** 导航项与后端页面标识的对应关系；是否显示由 pages 决定 */
+const NAV_ITEMS = [
+  { name: 'play', title: '答题', pageKey: 'play' },
+  { name: 'settings', title: '设置', pagePrefix: 'settings' },
+] as const
+
+const visibleNav = computed(() =>
+  NAV_ITEMS.filter((item) =>
+    'pageKey' in item ? auth.canSeePage(item.pageKey) : auth.canSeeAnyPage(item.pagePrefix),
+  ),
+)
 
 function goLogin(): void {
   void router.push({ name: 'login' })
@@ -25,8 +38,14 @@ async function handleLogout(): Promise<void> {
       </div>
 
       <nav class="shell-nav">
-        <RouterLink class="nav-item" :to="{ name: 'play' }">答题</RouterLink>
-        <RouterLink class="nav-item" :to="{ name: 'settings' }">设置</RouterLink>
+        <RouterLink
+          v-for="item in visibleNav"
+          :key="item.name"
+          class="nav-item"
+          :to="{ name: item.name }"
+        >
+          {{ item.title }}
+        </RouterLink>
       </nav>
 
       <div class="shell-account">

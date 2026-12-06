@@ -6,8 +6,10 @@ declare module 'vue-router' {
     title?: string
     /** 要求已登录（非游客） */
     requiresAuth?: boolean
-    /** 命中任意一个权限即可进入，权限码由后端下发 */
-    permissions?: string[]
+    /** 进入该路由所需的页面标识，与后端下发的 pages[].pageKey 对应 */
+    pageKey?: string
+    /** 容器页：自身或任意子页面可见即可进入，如 settings */
+    pagePrefix?: string
   }
 }
 
@@ -17,13 +19,13 @@ const routes: RouteRecordRaw[] = [
     path: '/play',
     name: 'play',
     component: () => import('@/views/PlayView.vue'),
-    meta: { title: '答题' },
+    meta: { title: '答题', pageKey: 'play' },
   },
   {
     path: '/settings',
     name: 'settings',
     component: () => import('@/views/SettingsView.vue'),
-    meta: { title: '设置' },
+    meta: { title: '设置', pagePrefix: 'settings' },
   },
   {
     path: '/login',
