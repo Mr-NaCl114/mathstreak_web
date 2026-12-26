@@ -2,6 +2,7 @@
 import { onMounted, reactive, ref } from 'vue'
 import { permissionApi } from '@/api/permission'
 import { toErrorMessage } from '@/api/client'
+import { PermissionEffect, PermissionScopeType } from '@/constants/settingsValues'
 import type {
   PermissionDefinition,
   RoleDefinition,
@@ -12,7 +13,7 @@ import type {
 const props = defineProps<{
   roles: RoleDefinition[]
   permissions: PermissionDefinition[]
-  currentUserId: number | null
+  currentUserId: string | null
 }>()
 
 const keyword = ref('')
@@ -20,14 +21,14 @@ const users = ref<UserSummary[]>([])
 const total = ref(0)
 const loading = ref(false)
 const error = ref<string | null>(null)
-const drafts = reactive<Record<number, string>>({})
-const savingId = ref<number | null>(null)
+const drafts = reactive<Record<string, string>>({})
+const savingId = ref<string | null>(null)
 
-const expandedId = ref<number | null>(null)
+const expandedId = ref<string | null>(null)
 const overrides = ref<UserPermissionView[]>([])
 const overridesLoading = ref(false)
 const addCode = ref('')
-const addEffect = ref<string>('GRANT')
+const addEffect = ref<PermissionEffect>(PermissionEffect.GRANT)
 
 function isSelf(user: UserSummary): boolean {
   return props.currentUserId !== null && user.id === props.currentUserId
@@ -81,7 +82,7 @@ async function toggleOverrides(user: UserSummary): Promise<void> {
   }
 }
 
-async function persistOverrides(userId: number, list: UserPermissionView[]): Promise<void> {
+async function persistOverrides(userId: string, list: UserPermissionView[]): Promise<void> {
   try {
     await permissionApi.updateUserPermissions(
       userId,
@@ -104,8 +105,8 @@ async function addOverride(): Promise<void> {
     .filter((item) => item.permissionCode !== addCode.value)
     .concat({
       permissionCode: addCode.value,
-      effect: addEffect.value === 'DENY' ? 'DENY' : 'GRANT',
-      scopeType: 'GLOBAL',
+      effect: addEffect.value,
+      scopeType: PermissionScopeType.GLOBAL,
       scopeValue: '',
     })
   await persistOverrides(expandedId.value, next)
@@ -196,7 +197,11 @@ onMounted(() => {
                     <span class="ms-mono">{{ item.permissionCode }}</span>
                     <span
                       class="ms-badge"
-                      :class="item.effect === 'DENY' ? 'ms-badge-danger' : 'ms-badge-success'"
+                      :class="
+                        item.effect === PermissionEffect.DENY
+                          ? 'ms-badge-danger'
+                          : 'ms-badge-success'
+                      "
                     >
                       {{ item.effect }}
                     </span>
@@ -214,8 +219,8 @@ onMounted(() => {
                     </option>
                   </select>
                   <select v-model="addEffect" class="ms-select effect-select">
-                    <option value="GRANT">GRANT</option>
-                    <option value="DENY">DENY</option>
+                    <option :value="PermissionEffect.GRANT">GRANT</option>
+                    <option :value="PermissionEffect.DENY">DENY</option>
                   </select>
                   <button class="ms-btn ms-btn-sm" :disabled="!addCode" @click="addOverride">添加</button>
                 </div>

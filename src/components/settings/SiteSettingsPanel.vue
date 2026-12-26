@@ -2,6 +2,8 @@
 import { onMounted, reactive, ref } from 'vue'
 import { useSettingsStore } from '@/stores/settings'
 import { SETTING_GROUP_LABEL, labelOf } from '@/constants/dict'
+import { LoadStatus } from '@/constants/loadStatus'
+import { SettingValueType } from '@/constants/settingsValues'
 import type { SiteSetting } from '@/types/settings'
 
 const store = useSettingsStore()
@@ -10,11 +12,11 @@ const savingKey = ref<string | null>(null)
 const savedKey = ref<string | null>(null)
 
 function isBool(item: SiteSetting): boolean {
-  return item.valueType === 'BOOL'
+  return item.valueType === SettingValueType.BOOL
 }
 
 function isSecret(item: SiteSetting): boolean {
-  return item.valueType === 'SECRET'
+  return item.valueType === SettingValueType.SECRET
 }
 
 function displayType(item: SiteSetting): string {
@@ -50,14 +52,18 @@ onMounted(() => {
   <div class="ms-stack">
     <div class="ms-row-between">
       <h3 class="ms-page-title">站点设置</h3>
-      <button class="ms-btn ms-btn-sm" :disabled="store.siteStatus === 'loading'" @click="reload">
+      <button
+        class="ms-btn ms-btn-sm"
+        :disabled="store.siteStatus === LoadStatus.LOADING"
+        @click="reload"
+      >
         重新加载
       </button>
     </div>
 
     <div v-if="store.error" class="ms-alert">{{ store.error }}</div>
 
-    <div v-if="store.siteStatus === 'loading'" class="ms-card">
+    <div v-if="store.siteStatus === LoadStatus.LOADING" class="ms-card">
       <div class="ms-empty"><span class="ms-empty-title">加载中</span></div>
     </div>
 

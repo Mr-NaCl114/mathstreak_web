@@ -10,13 +10,16 @@ const router = useRouter()
 /** 导航项与后端页面标识的对应关系；是否显示由 pages 决定 */
 const NAV_ITEMS = [
   { name: 'play', title: '答题', pageKey: 'play' },
+  { name: 'ai-chat', title: 'AI 对话', authOnly: 'authenticated' },
   { name: 'settings', title: '设置', pagePrefix: 'settings' },
 ] as const
 
 const visibleNav = computed(() =>
-  NAV_ITEMS.filter((item) =>
-    'pageKey' in item ? auth.canSeePage(item.pageKey) : auth.canSeeAnyPage(item.pagePrefix),
-  ),
+  NAV_ITEMS.filter((item) => {
+    if ('pageKey' in item) return auth.canSeePage(item.pageKey)
+    if ('pagePrefix' in item) return auth.canSeeAnyPage(item.pagePrefix)
+    return auth.isAuthenticated
+  }),
 )
 
 function goLogin(): void {

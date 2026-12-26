@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { permissionApi } from '@/api/permission'
 import { toErrorMessage } from '@/api/client'
 import { MODULE_LABEL, labelOf } from '@/constants/dict'
+import { RiskLevel } from '@/constants/settingsValues'
 import type { PermissionDefinition, RoleDefinition } from '@/types/settings'
 
 const props = defineProps<{
@@ -151,7 +152,7 @@ watch(selectedRole, (roleCode) => {
             <span class="ms-mono perm-code">{{ item.code }}</span>
             <span v-if="isInherited(item.code)" class="ms-badge">继承</span>
             <span
-              v-if="item.riskLevel === 'HIGH'"
+              v-if="item.riskLevel === RiskLevel.HIGH"
               class="ms-badge ms-badge-danger"
             >高</span>
             <span v-if="item.requiresApproval" class="ms-badge ms-badge-warning">审批</span>

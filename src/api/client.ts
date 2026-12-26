@@ -1,28 +1,85 @@
 import axios, { AxiosError, type AxiosRequestConfig, type AxiosResponse } from 'axios'
+import {
+  CLIENT_ERROR_MESSAGES,
+  ClientErrorCode,
+  ClientException,
+} from '@/constants/errors'
 import type { ApiResponse } from '@/types/common'
 import type { AuthTokens } from '@/types/auth'
 
 const baseURL: string = import.meta.env.VITE_API_BASE ?? '/api'
 const TOKEN_KEY = 'ms.access_token'
+const IDEMPOTENT_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
 
 export class ApiError extends Error {
   readonly code: string
   readonly status?: number
+  readonly traceId?: string
 
-  constructor(message: string, code = 'CLIENT_ERROR', status?: number) {
-    super(message)
+  constructor(
+    message: string,
+    code: string = ClientErrorCode.CLIENT_ERROR,
+    status?: number,
+    traceId?: string,
+  ) {
+    super(message || CLIENT_ERROR_MESSAGES[ClientErrorCode.CLIENT_ERROR])
     this.name = 'ApiError'
     this.code = code
     this.status = status
+    this.traceId = traceId
   }
 }
 
+interface ErrorPayload {
+  code?: unknown
+  msg?: unknown
+  tid?: unknown
+}
+
+function stringValue(value: unknown): string {
+  return typeof value === 'string' ? value.trim() : ''
+}
+
+/** 将后端错误体收敛为带 code、中文消息与 tid 的 ApiError。 */
+export function apiErrorFromPayload(
+  payload: unknown,
+  status: number | undefined,
+  fallbackCode: string = ClientErrorCode.REQUEST_FAILED,
+  fallbackMessage?: string,
+): ApiError {
+  const body =
+    payload !== null && typeof payload === 'object'
+      ? (payload as ErrorPayload)
+      : {}
+  const code =
+    typeof body.code === 'string' || typeof body.code === 'number'
+      ? String(body.code)
+      : fallbackCode
+  const defaultMessage =
+    CLIENT_ERROR_MESSAGES[fallbackCode as ClientErrorCode] ??
+    CLIENT_ERROR_MESSAGES[ClientErrorCode.REQUEST_FAILED]
+  return new ApiError(
+    stringValue(body.msg) || fallbackMessage || defaultMessage,
+    code,
+    status,
+    stringValue(body.tid) || undefined,
+  )
+}
+
 function readStoredToken(): string | null {
+  if (typeof window === 'undefined') return null
   try {
     return localStorage.getItem(TOKEN_KEY)
   } catch {
     return null
   }
+}
+
+function createIdempotencyKey(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID()
+  }
+  return `${Date.now()}-${Math.random().toString(36).slice(2)}`
 }
 
 let accessToken: string | null = readStoredToken()
@@ -54,6 +111,10 @@ export const http = axios.create({
 http.interceptors.request.use((config) => {
   if (accessToken) {
     config.headers.Authorization = `Bearer ${accessToken}`
+  }
+  const method = config.method?.toUpperCase() ?? 'GET'
+  if (IDEMPOTENT_METHODS.has(method) && !config.headers['Idempotency-Key']) {
+    config.headers['Idempotency-Key'] = createIdempotencyKey()
   }
   return config
 })
@@ -118,23 +179,37 @@ http.interceptors.response.use(
 export async function unwrap<T>(call: Promise<AxiosResponse<ApiResponse<T>>>): Promise<T> {
   const response = await call
   const body = response.data
-  if (!body || typeof body.code !== 'string') {
+  if (!body || !('code' in body)) {
     return body as unknown as T
   }
-  if (body.code !== '0') {
-    throw new ApiError(body.msg || '请求失败', body.code, response.status)
+  if (String(body.code) !== '0') {
+    throw apiErrorFromPayload(body, response.status)
   }
-  return body.data
+  return ('data' in body ? body.data : undefined) as T
 }
 
 /** 统一把异常转成可展示文案，避免各页面各自判断 */
 export function toErrorMessage(error: unknown): string {
-  if (error instanceof ApiError) return error.message
-  if (axios.isAxiosError(error)) {
-    if (!error.response) return '无法连接到服务'
-    const body = error.response.data as Partial<ApiResponse<unknown>> | undefined
-    if (body && typeof body.msg === 'string' && body.msg) return body.msg
-    return `请求失败（${error.response.status}）`
+  if (error instanceof ClientException) return error.message
+  if (error instanceof ApiError) {
+    return error.traceId
+      ? `${error.message}（追踪号：${error.traceId}）`
+      : error.message
   }
-  return error instanceof Error ? error.message : '未知错误'
+  if (axios.isAxiosError(error)) {
+    if (!error.response) {
+      return CLIENT_ERROR_MESSAGES[ClientErrorCode.CONNECT_FAILED]
+    }
+    const parsed = apiErrorFromPayload(
+      error.response.data,
+      error.response.status,
+      ClientErrorCode.REQUEST_FAILED,
+      `${CLIENT_ERROR_MESSAGES[ClientErrorCode.REQUEST_FAILED]}（${error.response.status}）`,
+    )
+    return parsed.traceId
+      ? `${parsed.message}（追踪号：${parsed.traceId}）`
+      : parsed.message
+  }
+  if (error instanceof Error && error.message) return error.message
+  return CLIENT_ERROR_MESSAGES[ClientErrorCode.UNKNOWN_ERROR]
 }

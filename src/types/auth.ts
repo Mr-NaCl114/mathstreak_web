@@ -8,7 +8,7 @@ export interface PageView {
 
 /** GET /api/users/me 的返回结构；可见页面由后端计算，前端只消费不推导 */
 export interface AuthUser {
-  id: number
+  id: string
   nickname: string
   /** 角色编码不写死枚举：自建角色由后端下发 */
   roleCode: string

@@ -1,4 +1,18 @@
-export type SettingValueType = 'STRING' | 'INT' | 'LONG' | 'BOOL' | 'JSON' | 'SECRET'
+import type {
+  PermissionEffect,
+  PermissionScopeType,
+  RiskLevel,
+  SettingValueType,
+  UserStatus,
+} from '@/constants/settingsValues'
+
+export type {
+  PermissionEffect,
+  PermissionScopeType,
+  RiskLevel,
+  SettingValueType,
+  UserStatus,
+}
 
 export interface SiteSetting {
   key: string
@@ -10,7 +24,7 @@ export interface SiteSetting {
 }
 
 export interface RoleDefinition {
-  id: number
+  id: string
   roleCode: string
   roleName: string
   roleLevel: number
@@ -21,7 +35,7 @@ export interface PermissionDefinition {
   code: string
   name: string
   module: string
-  riskLevel: 'LOW' | 'MEDIUM' | 'HIGH'
+  riskLevel: RiskLevel
   requiresApproval: boolean
 }
 
@@ -32,12 +46,12 @@ export interface RolePermissionView {
 }
 
 export interface UserSummary {
-  id: number
+  id: string
   username: string
   nickname: string
   roleCode: string
   roleName: string
-  status: string
+  status: UserStatus
   lastLoginAt?: string
 }
 
@@ -46,12 +60,10 @@ export interface UserPage {
   total: number
 }
 
-export type PermissionEffect = 'GRANT' | 'DENY'
-
 export interface UserPermissionView {
   permissionCode: string
   effect: PermissionEffect
-  scopeType: string
+  scopeType: PermissionScopeType
   scopeValue: string
   expireAt?: string
 }

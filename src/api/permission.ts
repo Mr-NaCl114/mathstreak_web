@@ -1,4 +1,5 @@
 import { http, unwrap } from '@/api/client'
+import type { PermissionEffect, PermissionScopeType } from '@/types/settings'
 import type {
   PermissionDefinition,
   RoleDefinition,
@@ -23,14 +24,19 @@ export const permissionApi = {
   users: (keyword: string, pageNo = 1, pageSize = 20) =>
     unwrap<UserPage>(http.get('/users', { params: { keyword, pageNo, pageSize } })),
 
-  assignRole: (userId: number, roleCode: string) =>
+  assignRole: (userId: string, roleCode: string) =>
     unwrap<void>(http.put(`/users/${userId}/role`, { roleCode })),
 
-  userPermissions: (userId: number) =>
+  userPermissions: (userId: string) =>
     unwrap<UserPermissionView[]>(http.get(`/users/${userId}/permissions`)),
 
   updateUserPermissions: (
-    userId: number,
-    overrides: { permissionCode: string; effect: string; scopeType?: string; scopeValue?: string }[],
+    userId: string,
+    overrides: {
+      permissionCode: string
+      effect: PermissionEffect
+      scopeType?: PermissionScopeType
+      scopeValue?: string
+    }[],
   ) => unwrap<void>(http.put(`/users/${userId}/permissions`, { overrides })),
 }

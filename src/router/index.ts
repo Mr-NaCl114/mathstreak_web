@@ -22,6 +22,12 @@ const routes: RouteRecordRaw[] = [
     meta: { title: '答题', pageKey: 'play' },
   },
   {
+    path: '/ai',
+    name: 'ai-chat',
+    component: () => import('@/views/AiChatView.vue'),
+    meta: { title: 'AI 对话', requiresAuth: true },
+  },
+  {
     path: '/settings',
     name: 'settings',
     component: () => import('@/views/SettingsView.vue'),

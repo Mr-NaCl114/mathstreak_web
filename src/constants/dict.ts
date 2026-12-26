@@ -1,23 +1,25 @@
-export const EDUCATION_STAGE_LABEL: Record<string, string> = {
+import type { Difficulty, EducationStage, GameStatus, QuestionType } from '@/types/game'
+
+export const EDUCATION_STAGE_LABEL: Record<EducationStage, string> = {
   PRIMARY: '小学',
   JUNIOR_HIGH: '初中',
   SENIOR_HIGH: '高中',
   UNIVERSITY: '大学',
 }
 
-export const DIFFICULTY_LABEL: Record<string, string> = {
+export const DIFFICULTY_LABEL: Record<Difficulty, string> = {
   EASY: '简单',
   MEDIUM: '中等',
   HARD: '困难',
   EXPERT: '挑战',
 }
 
-export const QUESTION_TYPE_LABEL: Record<string, string> = {
+export const QUESTION_TYPE_LABEL: Record<QuestionType, string> = {
   CHOICE: '选择题',
   FILL_BLANK: '填空题',
 }
 
-export const GAME_STATUS_LABEL: Record<string, string> = {
+export const GAME_STATUS_LABEL: Record<GameStatus, string> = {
   WAITING: '等待开始',
   ACTIVE: '进行中',
   GAME_OVER: '已结束',

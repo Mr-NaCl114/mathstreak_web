@@ -2,14 +2,14 @@ import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
 import { settingsApi } from '@/api/settings'
 import { toErrorMessage } from '@/api/client'
+import { LoadStatus } from '@/constants/loadStatus'
 import type { SiteSetting } from '@/types/settings'
-import type { LoadStatus } from '@/stores/game'
 
 export const useSettingsStore = defineStore('settings', () => {
   const siteSettings = ref<SiteSetting[]>([])
   const userSettings = ref<Record<string, string>>({})
-  const siteStatus = ref<LoadStatus>('idle')
-  const userStatus = ref<LoadStatus>('idle')
+  const siteStatus = ref<LoadStatus>(LoadStatus.IDLE)
+  const userStatus = ref<LoadStatus>(LoadStatus.IDLE)
   const saving = ref(false)
   const error = ref<string | null>(null)
 
@@ -24,24 +24,24 @@ export const useSettingsStore = defineStore('settings', () => {
   })
 
   async function loadSite(): Promise<void> {
-    siteStatus.value = 'loading'
+    siteStatus.value = LoadStatus.LOADING
     error.value = null
     try {
       siteSettings.value = await settingsApi.listSiteSettings()
-      siteStatus.value = 'ready'
+      siteStatus.value = LoadStatus.READY
     } catch (cause) {
-      siteStatus.value = 'error'
+      siteStatus.value = LoadStatus.ERROR
       error.value = toErrorMessage(cause)
     }
   }
 
   async function loadUser(): Promise<void> {
-    userStatus.value = 'loading'
+    userStatus.value = LoadStatus.LOADING
     try {
       userSettings.value = await settingsApi.getUserSettings()
-      userStatus.value = 'ready'
+      userStatus.value = LoadStatus.READY
     } catch {
-      userStatus.value = 'error'
+      userStatus.value = LoadStatus.ERROR
     }
   }
 

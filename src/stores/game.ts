@@ -2,20 +2,19 @@ import { ref } from 'vue'
 import { defineStore } from 'pinia'
 import { gameApi } from '@/api/game'
 import { toErrorMessage } from '@/api/client'
+import { LoadStatus } from '@/constants/loadStatus'
 import type { GameState, QuestionView, WrongQuestionStat } from '@/types/game'
-
-export type LoadStatus = 'idle' | 'loading' | 'ready' | 'error'
 
 /** 全站挑战的只读快照。提交逻辑不在本期范围，仅提供状态与题目展示。 */
 export const useGameStore = defineStore('game', () => {
   const state = ref<GameState | null>(null)
   const question = ref<QuestionView | null>(null)
   const wrongStats = ref<WrongQuestionStat[]>([])
-  const status = ref<LoadStatus>('idle')
+  const status = ref<LoadStatus>(LoadStatus.IDLE)
   const error = ref<string | null>(null)
 
   async function load(): Promise<void> {
-    status.value = 'loading'
+    status.value = LoadStatus.LOADING
     error.value = null
 
     const [stateResult, questionResult, statsResult] = await Promise.allSettled([
@@ -33,7 +32,7 @@ export const useGameStore = defineStore('game', () => {
     )
 
     if (failed.length === 3) {
-      status.value = 'error'
+      status.value = LoadStatus.ERROR
       const first = failed[0] as PromiseRejectedResult
       error.value = toErrorMessage(first.reason)
       return
@@ -44,7 +43,7 @@ export const useGameStore = defineStore('game', () => {
       error.value = toErrorMessage(first.reason)
     }
 
-    status.value = 'ready'
+    status.value = LoadStatus.READY
   }
 
   return { state, question, wrongStats, status, error, load }

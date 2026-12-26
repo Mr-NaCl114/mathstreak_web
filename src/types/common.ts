@@ -1,6 +1,6 @@
 /** 后端统一响应包装：code 为 "0" 表示成功 */
 export interface ApiResponse<T> {
-  code: string
+  code: string | number
   msg: string
   tid: string
   data: T
